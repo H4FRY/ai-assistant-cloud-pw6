@@ -1,13 +1,13 @@
 # AI Assistant Cloud · Practical Work 6
 
-Учебный SaaS-сервис с AI-чатом и двумя тестовыми организациями. React показывает чат, историю и тариф. FastAPI проверяет токен, ограничивает число запросов и сохраняет историю в SQLite. Ответы генерирует локальная модель Ollama `llama3.2`.
+AI Assistant Cloud is a multi-tenant SaaS demo for two test organisations. The React interface provides AI chat, conversation history, and daily usage information. FastAPI identifies each tenant from its bearer token, enforces the tenant's request limit, and stores its history in SQLite. Ollama generates responses locally with `llama3.2`.
 
-## Быстрый запуск
+## Quick start
 
-Понадобятся запущенные Docker с командой `docker compose` и Ollama. На macOS и Windows можно использовать Docker Desktop. [Установка Docker Compose](https://docs.docker.com/compose/install/) · [Установка Ollama](https://ollama.com/download)
+Install Docker with Docker Compose and Ollama. On macOS and Windows, you can use Docker Desktop. [Install Docker Compose](https://docs.docker.com/compose/install/) · [Download Ollama](https://ollama.com/download)
 
-1. Запустите Ollama на компьютере. Откройте приложение Ollama или выполните `ollama serve` в отдельном терминале, если сервер ещё не запущен.
-2. Выполните команды из корня проекта, где лежит `compose.yaml`.
+1. Start Docker and Ollama. Open the Ollama app or run `ollama serve` in a separate terminal if the server is not already running.
+2. Run these commands from the project root, where `compose.yaml` is located.
 
    ```sh
    ollama pull llama3.2
@@ -15,47 +15,47 @@
    docker compose -p pw6-demo --profile ui ps
    ```
 
-3. Откройте [React-интерфейс на порту 8085](http://127.0.0.1:8085/) или [Swagger UI на порту 8086](http://127.0.0.1:8086/docs). [Проверка доступности API](http://127.0.0.1:8086/health)
+3. Open the [React interface on port 8085](http://127.0.0.1:8085/) or [Swagger UI on port 8086](http://127.0.0.1:8086/docs). The [API health endpoint](http://127.0.0.1:8086/health) confirms that the API is running.
 
-Compose собирает из исходников API и React, запускает их в контейнерах и проксирует запросы из браузера к API через Nginx. Для этого запуска достаточно Docker и Ollama. При первом запросе в чат дождитесь загрузки модели.
+Compose builds the API and React images from source. Nginx forwards browser requests to FastAPI. The first chat request may take longer while Ollama loads the model. For frontend development with Vite, see the [frontend README](frontend/README.md).
 
-### Подключение Ollama на Linux
+### Connecting Ollama on Linux
 
-API в контейнере обращается к Ollama по адресу `http://host.docker.internal:11434`. При использовании Docker Engine на Linux настройте `OLLAMA_HOST` так, чтобы Ollama слушала на интерфейсе, доступном контейнерам. Для Ollama, запущенной как служба, задайте переменную в настройках systemd и перезапустите службу. Если Ollama работает по другому адресу, задайте `OLLAMA_URL` для Compose. [Настройка адреса Ollama](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
+The API container connects to Ollama at `http://host.docker.internal:11434` by default. With Docker Engine on Linux, set `OLLAMA_HOST` so Ollama listens on an interface the container can reach. If Ollama runs as a systemd service, set the variable in the service configuration and restart it. If Ollama listens at a different address, set `OLLAMA_URL` for Compose. [Ollama network configuration](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
 
-### Настройки и остановка
+### Configuration and shutdown
 
-При необходимости создайте `.env` рядом с `compose.yaml` и переопределите нужные параметры.
+To override the defaults, create a `.env` file next to `compose.yaml`.
 
-| Переменная | Значение по умолчанию |
+| Variable | Default |
 | --- | --- |
 | `FRONTEND_PORT` | `8085` |
 | `API_PORT` | `8086` |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` |
 | `OLLAMA_MODEL` | `llama3.2` |
 
-Если порт занят, задайте свободный порт в `.env` и используйте его при открытии сервиса. Для диагностики используйте `docker compose -p pw6-demo --profile ui logs -f api web`. Если чат возвращает `502`, проверьте, что Ollama запущена, нужная модель есть в выводе `ollama list` и контейнеру доступен адрес `OLLAMA_URL`.
+If a port is already in use, set a free port in `.env` and use that port in your browser and API requests. View container logs with `docker compose -p pw6-demo --profile ui logs -f api web`. If chat returns `502`, check that Ollama is running, that `ollama list` shows the configured model, and that the API container can reach `OLLAMA_URL`.
 
 ```sh
 docker compose -p pw6-demo --profile ui down
 ```
 
-Команда останавливает контейнеры. Именованный том SQLite сохраняет историю и учёт запросов для следующего запуска.
+The named SQLite volume retains conversation history and usage counters for the next run.
 
-## Тестовые аккаунты
+## Test accounts
 
-При первом запуске API создаёт базу и инициализирует оба аккаунта с пустой историей и полным лимитом. Тестовые токены предназначены для локального демо.
+On startup with a fresh volume, the API creates the database and both test accounts. Each account starts with an empty history and its full daily allowance. These tokens are for the local demo.
 
-| Аккаунт | Организация | Тариф | Запросов в сутки | Bearer-токен |
+| Tenant | Organisation | Plan | Requests per day | Bearer token |
 | --- | --- | --- | ---: | --- |
 | A | Company Alpha | Free | 10 | `pw6-test-alpha` |
 | B | Company Beta | Pro | 100 | `pw6-test-beta` |
 
-В React выберите **Alpha** или **Beta** в боковом меню и отправьте запрос. В Swagger нажмите **Authorize** и вставьте только токен. Лимит обновляется в **00:00 UTC**. Удаление записи из истории не возвращает использованный запрос.
+In React, select **Alpha** or **Beta** in the sidebar and send a message. In Swagger UI, select **Authorize** and enter the token. Daily allowances reset at **00:00 UTC**. Deleting a record keeps its request counted towards the daily allowance.
 
-## Запросы к API
+## API requests
 
-Примеры написаны для Bash или Zsh. При изменении `API_PORT` укажите фактический порт в `BASE`.
+The examples use Bash or Zsh. If you change `API_PORT`, update `BASE`.
 
 ```sh
 BASE=http://127.0.0.1:8086
@@ -76,7 +76,7 @@ curl -i "$BASE/subscription" -H "Authorization: Bearer $TOKEN_A"
 curl -i "$BASE/subscription" -H "Authorization: Bearer $TOKEN_B"
 ```
 
-Скопируйте поле `id` из ответа на запрос B и подставьте его в `B_ID`. Первые три вызова покажут, что B видит свою запись, A получает `404` и B по-прежнему получает ту же запись.
+Copy the `id` from B's chat response into `B_ID`. B receives `200`, A receives `404`, and B's follow-up request returns the original record.
 
 ```sh
 B_ID='paste-B-record-id-here'
@@ -85,21 +85,21 @@ curl -i "$BASE/conversations/$B_ID" -H "Authorization: Bearer $TOKEN_A"
 curl -i "$BASE/conversations/$B_ID" -H "Authorization: Bearer $TOKEN_B"
 ```
 
-Ту же проверку можно показать в React. Откройте запись под **Beta**, нажмите **Копировать ID** и вставьте ID в панель **Проверка доступа**. Переключитесь на **Alpha** и проверьте тот же ID.
+To demonstrate the same check in React, open a record as **Beta**, copy its ID, and paste it into the access check panel. Run the check as Beta, then switch to **Alpha** and check the same ID.
 
-| Маршрут | Результат |
+| Endpoint | Response |
 | --- | --- |
-| `POST /chat` | `201` с сохранённой записью и ответом модели. `429` при исчерпании лимита. `502` при ошибке Ollama. |
-| `GET /conversations` | История текущей организации. |
-| `GET /conversations/{id}` | Своя запись или `404`, если запись недоступна. |
-| `DELETE /conversations/{id}` | `204` для своей записи или `404`, если запись недоступна. |
-| `GET /subscription` | Тариф, использованные и оставшиеся запросы, время сброса. |
+| `POST /chat` | `201` with the saved record and model response, `429` when the daily allowance is exhausted, or `502` if generation fails. |
+| `GET /conversations` | Conversation history for the authenticated tenant. |
+| `GET /conversations/{id}` | The requested record or `404` if it is missing or belongs to another tenant. |
+| `DELETE /conversations/{id}` | `204` after deleting an owned record or `404` if it is missing or belongs to another tenant. |
+| `GET /subscription` | The current plan, usage, remaining allowance, and next reset time. |
 
-Для этих маршрутов отсутствующий или неверный токен даёт `401`. Сервер определяет организацию по хешу токена и применяет её ID ко всем операциям с историей.
+These endpoints return `401` for a missing or invalid token. The server looks up the tenant by the token's hash and uses the resulting tenant ID for all history operations.
 
-## Проверки для ПР № 6
+## Acceptance tests
 
-Скрипт проверяет работу обоих аккаунтов, изоляцию записей и дневной лимит. Запускайте его на пустой базе. Команды ниже создают отдельный Compose-проект с уникальным именем и API на порту `8087`, чтобы не расходовать лимит в основном демо. Для скрипта нужны Bash, Python 3.11+ и системная база часовых поясов. На Windows можно запустить этот блок в WSL с доступом к Docker.
+The verification script checks the main workflow for both tenants, tenant isolation, and daily limit enforcement. Run it against an empty database. The commands below start a separate Compose project on port `8087` with its own database and quotas. The script requires Bash, Python 3.11 or later, and system time zone data. On Windows, you can run it in WSL with Docker access.
 
 ```bash
 CHECK_PROJECT="pw6-check-$(date +%s)"
@@ -111,12 +111,7 @@ python3 scripts/verify.py --url http://127.0.0.1:8087 --output "/tmp/$CHECK_PROJ
 API_PORT=8087 docker compose -p "$CHECK_PROJECT" down
 ```
 
-Скрипт сохраняет таблицу ожидаемых и фактических результатов в `test-results.md`, а запросы и ответы — в `http-evidence.jsonl`. В репозитории уже есть [результаты проверки в Docker](docs/test-results.md) и [запись 55 HTTP-обменов](docs/http-evidence.jsonl).
+The script writes expected and actual outcomes to `test-results.md` and records the HTTP requests and responses in `http-evidence.jsonl`.
 
-## Проектирование и изменения
-
-Исходное описание приложено в [отчёте ПР № 5](docs/practical-work-5.docx). В реализации использованы имена Company Alpha и Company Beta из сценариев проверки отчёта. Для демонстрации добавлен React-интерфейс с переключателем тестовых аккаунтов, отображением тарифа и проверкой доступа к записи по ID.
-
-FastAPI и SQLite работают в контейнере, Ollama — на компьютере. Сервер резервирует запрос перед генерацией. При успешной генерации он сохраняет запись и учитывает расход в одной транзакции. При ошибке генерации резерв освобождается.
-
-Для разработки React отдельно от Docker см. [инструкции по запуску Vite](frontend/README.md).
+- [Docker test results](docs/test-results.md)
+- [Evidence from 55 HTTP exchanges](docs/http-evidence.jsonl)
