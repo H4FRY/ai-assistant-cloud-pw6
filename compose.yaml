@@ -10,5 +10,12 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - data:/data
+  web:
+    profiles: [ui]
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8085}:80"
 volumes:
   data:
