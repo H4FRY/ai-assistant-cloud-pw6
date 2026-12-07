@@ -42,6 +42,12 @@ docker compose -p pw6-demo --profile ui down
 
 The named SQLite volume retains conversation history and usage counters for the next run.
 
+## Practical Works 7–8: Backup and recovery
+
+The API database is `/data/assistant.sqlite3` in the Compose named volume. The reproducible local Docker experiment, SQLite Online Backup/restore commands, evidence capture steps, and RTO/RPO analysis are in [docs/backup-recovery.md](docs/backup-recovery.md). It uses a separate Compose project and writes snapshots under `backups/`, outside the data volume. `OLLAMA_MOCK=true` enables deterministic local responses for this exercise.
+
+The completed run's [pre-failure seven-record response](docs/backup-records-seven.json), [empty response after volume loss](docs/after-failure-empty.json), [five restored records](docs/after-restore-five.json), and [new write/read response](docs/after-recovery-write.json) are saved as API evidence. Measured RTO was 45.956 seconds; the snapshot-to-failure interval was 28.944 seconds, with two post-snapshot records lost.
+
 ## Test accounts
 
 On startup with a fresh volume, the API creates the database and both test accounts. Each account starts with an empty history and its full daily allowance. These tokens are for the local demo.

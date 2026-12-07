@@ -6,10 +6,12 @@ services:
     environment:
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
+      OLLAMA_MOCK: ${OLLAMA_MOCK:-false}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - data:/data
+      - ./backups:/backups
   web:
     profiles: [ui]
     build: ./frontend

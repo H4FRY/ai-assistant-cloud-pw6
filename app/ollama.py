@@ -5,6 +5,7 @@ from urllib.request import Request, urlopen
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
+MOCK = os.getenv("OLLAMA_MOCK", "false").lower() == "true"
 TIMEOUT = 90
 
 
@@ -13,6 +14,8 @@ class GenerationError(Exception):
 
 
 def generate(message: str) -> str:
+    if MOCK:
+        return f"Local backup exercise response: {message}"
     request = Request(
         f"{OLLAMA_URL}/api/generate",
         data=json.dumps(
